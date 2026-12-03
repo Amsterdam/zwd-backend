@@ -75,7 +75,7 @@ class AddressViewSet(
         detail=True,
         methods=["get"],
         url_path="duurzaamwonen",
-        serializer_class=DuurzaamWonenDocumentResponseSerializer,
+        serializer_class=MijnAmsterdamSerializer,
     )
     def get_duurzaamwonen(self, request, pk=None):
         """
@@ -84,7 +84,7 @@ class AddressViewSet(
         """
         response_data = self._build_platform_response_data(pk)
 
-        serializer = DuurzaamWonenDocumentResponseSerializer(response_data)
+        serializer = MijnAmsterdamSerializer(response_data)
         return Response(serializer.data)
 
     @action(
