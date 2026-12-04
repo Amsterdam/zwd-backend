@@ -1,18 +1,38 @@
+import logging
 import requests
 from urllib.parse import quote
 from django.conf import settings
 
 from utils.exceptions import InvalidDsoResponseException, NotFoundException
 
+logger = logging.getLogger(__name__)
+
 
 class DsoClient:
     def __init__(self):
-        self.headers = {"Authorization": f"Bearer {self._get_access_token()}"}
+        self.headers = {
+            "Authorization": f"Bearer {self._get_access_token()}",
+            "User-Agent": "CHAMPIONS LEAGUE",
+        }
 
     def get_hoa_name_by_bag_id(self, bag_id):
         url = f"{settings.DSO_API_URL}?brkVveIsEigendomVve=ja&votIdentificatie={bag_id}"
         response = requests.get(url, headers=self.headers)
-        response_data = response.json()
+        if response.status_code != 200:
+            logger.error(
+                "DSO request failed: status=%s url=%s body=%r",
+                response.status_code,
+                url,
+                response.text[:500],
+            )
+            raise InvalidDsoResponseException()
+        try:
+            response_data = response.json()
+        except ValueError:
+            logger.error(
+                "DSO returned invalid JSON: url=%s body=%r", url, response.text[:500]
+            )
+            raise InvalidDsoResponseException()
         wonen_verblijfsobject_list = response_data.get("_embedded", {}).get(
             "wonen_verblijfsobject", []
         )
