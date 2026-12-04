@@ -12,6 +12,8 @@ class DsoClient:
     def __init__(self):
         self.headers = {
             "Authorization": f"Bearer {self._get_access_token()}",
+            # DSO rejects the default "python-requests/x.y" user agent with a 403,
+            # so we send a custom one ;)
             "User-Agent": "CHAMPIONS LEAGUE",
         }
 
