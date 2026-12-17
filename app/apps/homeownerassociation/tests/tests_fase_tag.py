@@ -36,7 +36,8 @@ class FaseTagTest(APITestCase):
         response = self.client.get(reverse("fases-list"))
         self.assertEqual(response.status_code, 200)
         self.assertEqual([f["name"] for f in response.data], ["Fase 0", "Fase 1"])
-        self.assertEqual(set(response.data[0]), {"id", "name", "position"})
+        self.assertEqual(set(response.data[0]), {"id", "name", "position", "color"})
+        self.assertEqual(response.data[0]["color"], "green")
 
     def test_list_tags_sorted_by_name(self):
         response = self.client.get(reverse("tags-list"))

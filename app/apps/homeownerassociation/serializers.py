@@ -9,6 +9,8 @@ from apps.homeownerassociation.models import (
     Tag,
     Wijk,
 )
+from django.contrib.auth import get_user_model
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 from apps.homeownerassociation.utils import validate_csv_file
 
@@ -38,7 +40,7 @@ class WijkSerializer(serializers.ModelSerializer):
 class FaseSerializer(serializers.ModelSerializer):
     class Meta:
         model = Fase
-        fields = ["id", "name", "position"]
+        fields = ["id", "name", "position", "color"]
 
 
 class TagSerializer(serializers.ModelSerializer):
@@ -70,6 +72,7 @@ class HomeownerAssociationSerializer(serializers.ModelSerializer):
     activationteam_cases_count = serializers.ReadOnlyField()
     advice_cases_count = serializers.ReadOnlyField()
     fase = FaseSerializer(read_only=True)
+    fase_changed_at = serializers.DateTimeField(read_only=True, allow_null=True)
     tags = TagSerializer(many=True, read_only=True)
 
     def get_district(self, obj):
@@ -97,6 +100,7 @@ class HomeownerAssociationSerializer(serializers.ModelSerializer):
             "course_participant_count",
             "district",
             "fase",
+            "fase_changed_at",
             "id",
             "is_priority_neighborhood",
             "is_small",
@@ -115,6 +119,31 @@ class HomeownerAssociationSerializer(serializers.ModelSerializer):
             "activationteam_cases_count",
         ]
         depth = 1
+
+
+class FaseChangedBySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = get_user_model()
+        fields = ["first_name", "last_name", "email"]
+
+
+class HomeownerAssociationDetailSerializer(HomeownerAssociationSerializer):
+    """
+    For a single HOA only: who changed the fase is personal data, so it is left
+    out of the lists and the cases.
+    """
+
+    fase_changed_by = serializers.SerializerMethodField()
+
+    @extend_schema_field(FaseChangedBySerializer(allow_null=True))
+    def get_fase_changed_by(self, obj):
+        change = obj.fase_changes.select_related("changed_by").first()
+        if not change or not change.changed_by:
+            return None
+        return FaseChangedBySerializer(change.changed_by).data
+
+    class Meta(HomeownerAssociationSerializer.Meta):
+        fields = HomeownerAssociationSerializer.Meta.fields + ["fase_changed_by"]
 
 
 class HomeownerAssociationWithoutContactsSerializer(HomeownerAssociationSerializer):

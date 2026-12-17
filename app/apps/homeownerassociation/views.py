@@ -21,6 +21,7 @@ from .serializers import (
     HomeownerAssociationCommunicationNoteCreateSerializer,
     HomeownerAssociationCommunicationNoteSerializer,
     HomeownerAssociationCommunicationNoteUpdateSerializer,
+    HomeownerAssociationDetailSerializer,
     HomeownerAssociationUpdateSerializer,
     HomeownerAssociationSearchSerializer,
     HomeownerAssociationSerializer,
@@ -135,7 +136,13 @@ class HomeOwnerAssociationView(
             return ApartmentSerializer
         if self.action in ["update", "partial_update"]:
             return HomeownerAssociationUpdateSerializer
+        if self.action == "retrieve":
+            return HomeownerAssociationDetailSerializer
         return super().get_serializer_class()
+
+    def perform_update(self, serializer):
+        serializer.instance.fase_change_user = self.request.user
+        serializer.save()
 
     @action(detail=True, methods=["get"])
     def cases(self, request, pk=None):
