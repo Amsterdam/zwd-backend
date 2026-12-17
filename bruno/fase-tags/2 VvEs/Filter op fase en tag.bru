@@ -1,0 +1,31 @@
+meta {
+  name: Filter op fase en tag
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/v1/homeowner-association/?fase={{faseId}}&tag={{tagId}}
+  body: none
+  auth: inherit
+}
+
+params:query {
+  fase: {{faseId}}
+  tag: {{tagId}}
+}
+
+tests {
+  test("status 200", () => expect(res.status).to.equal(200));
+
+  const ids = (list) => list.map((x) => x.id);
+  const faseIds = [Number(bru.getEnvVar("faseId")), Number(bru.getEnvVar("faseId2"))];
+  const tagIds = [Number(bru.getEnvVar("tagId")), Number(bru.getEnvVar("tagId2"))];
+
+  test("fase EN tag kloppen", () => {
+    res.body.results.forEach((h) => {
+      expect(h.fase.id).to.equal(faseIds[0]);
+      expect(ids(h.tags)).to.include(tagIds[0]);
+    });
+  });
+}

@@ -1,0 +1,28 @@
+meta {
+  name: Filter op meerdere fases
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/v1/homeowner-association/?fase={{faseId}}&fase={{faseId2}}
+  body: none
+  auth: inherit
+}
+
+params:query {
+  fase: {{faseId}}
+  fase: {{faseId2}}
+}
+
+tests {
+  test("status 200", () => expect(res.status).to.equal(200));
+
+  const ids = (list) => list.map((x) => x.id);
+  const faseIds = [Number(bru.getEnvVar("faseId")), Number(bru.getEnvVar("faseId2"))];
+  const tagIds = [Number(bru.getEnvVar("tagId")), Number(bru.getEnvVar("tagId2"))];
+
+  test("fase is een van de gekozen fases", () => {
+    res.body.results.forEach((h) => expect(faseIds).to.include(h.fase.id));
+  });
+}

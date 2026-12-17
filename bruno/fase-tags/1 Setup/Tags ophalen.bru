@@ -1,0 +1,20 @@
+meta {
+  name: Tags ophalen
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/v1/tags/
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("status 200", () => expect(res.status).to.equal(200));
+
+  test("gesorteerd op naam", () => {
+    const names = res.body.map((t) => t.name);
+    expect(names).to.eql([...names].sort((a, b) => a.localeCompare(b)));
+  });
+}

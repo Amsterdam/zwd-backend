@@ -1,0 +1,21 @@
+meta {
+  name: Zaken van VvE
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/v1/homeowner-association/{{hoaId}}/cases/
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("status 200", () => expect(res.status).to.equal(200));
+
+  test("zaken bevatten fase en tags van de VvE", () => {
+    res.body.forEach((c) => {
+      expect(c.homeowner_association).to.include.keys("fase", "tags");
+    });
+  });
+}

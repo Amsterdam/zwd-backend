@@ -1,0 +1,13 @@
+headers {
+  Authorization: {{authorization}}
+}
+
+docs {
+  Filters voor fase en tags op VvE's, zaken en taken.
+
+  1. Vul in de omgeving "Local" de geheime variabele `authorization` in,
+     bijvoorbeeld `Token <token>` of `Bearer <oidc-access-token>`.
+  2. Zet `hoaId` op een bestaande VvE (bij voorkeur een met zaken en open taken).
+  3. Draai eerst de map "1 Setup": die haalt fases/tags op en geeft de VvE
+     `faseId` en `tagId`, zodat de filters resultaat opleveren.
+}

@@ -1,0 +1,27 @@
+meta {
+  name: VvE fase en tags leegmaken
+  type: http
+  seq: 1
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/homeowner-association/{{hoaId}}/
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "fase": null,
+    "tags": []
+  }
+}
+
+tests {
+  test("status 200", () => expect(res.status).to.equal(200));
+
+  test("leeg", () => {
+    expect(res.body.fase).to.equal(null);
+    expect(res.body.tags).to.eql([]);
+  });
+}
