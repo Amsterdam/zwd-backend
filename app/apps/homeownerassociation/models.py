@@ -52,6 +52,31 @@ class Wijk(models.Model):
         ordering = ["name"]
 
 
+class Fase(models.Model):
+    name = models.CharField(max_length=255, unique=True)
+    position = models.PositiveIntegerField(default=0)
+
+    def __str__(self):
+        return self.name
+
+    class Meta:
+        verbose_name = "Fase"
+        verbose_name_plural = "Fases"
+        ordering = ["position"]
+
+
+class Tag(models.Model):
+    name = models.CharField(max_length=255, unique=True)
+
+    def __str__(self):
+        return self.name
+
+    class Meta:
+        verbose_name = "Tag"
+        verbose_name_plural = "Tags"
+        ordering = ["name"]
+
+
 class HomeownerAssociation(models.Model):
     name = models.CharField(max_length=255, unique=True)
     build_year = models.IntegerField()
@@ -84,6 +109,16 @@ class HomeownerAssociation(models.Model):
     )
     kvk_nummer = models.CharField(max_length=255, null=True, blank=True)
     annotation = models.TextField(null=True, blank=True)
+    fase = models.ForeignKey(
+        Fase,
+        related_name="homeowner_associations",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+    )
+    tags = models.ManyToManyField(
+        Tag, related_name="homeowner_associations", blank=True
+    )
 
     @property
     def is_small(self):

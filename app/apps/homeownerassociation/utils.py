@@ -183,6 +183,6 @@ def hoa_with_counts():
             has_major_shareholder=Exists(major_owner_qs),
             is_priority_neighborhood=Exists(is_priority_neighborhood_qs),
         )
-        .select_related("district", "neighborhood", "wijk")
-        .prefetch_related("owners")
+        .select_related("district", "neighborhood", "wijk", "fase")
+        .prefetch_related("owners", "tags")
     )

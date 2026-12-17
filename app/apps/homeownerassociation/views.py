@@ -7,14 +7,17 @@ from utils.pagination import CustomPagination
 from clients.dso_client import DsoClient
 from .models import (
     District,
+    Fase,
     HomeownerAssociationCommunicationNote,
     Neighborhood,
+    Tag,
     Wijk,
 )
 from .serializers import (
     ApartmentSerializer,
     CourseParticipantImportSerializer,
     DistrictSerializer,
+    FaseSerializer,
     HomeownerAssociationCommunicationNoteCreateSerializer,
     HomeownerAssociationCommunicationNoteSerializer,
     HomeownerAssociationCommunicationNoteUpdateSerializer,
@@ -25,6 +28,7 @@ from .serializers import (
     LetterImportSerializer,
     NeighborhoodSerializer,
     SubsidyItemSerializer,
+    TagSerializer,
     WijkSerializer,
 )
 from rest_framework.decorators import action
@@ -71,6 +75,11 @@ class HomeOwnerAssociationFilter(django_filters.FilterSet):
         queryset=Neighborhood.objects.all(),
         method="filter_neighborhood",
         to_field_name="name",
+    )
+
+    fase = django_filters.ModelMultipleChoiceFilter(queryset=Fase.objects.all())
+    tag = django_filters.ModelMultipleChoiceFilter(
+        field_name="tags", queryset=Tag.objects.all()
     )
 
     def filter_search(self, queryset, _, value):
@@ -131,7 +140,17 @@ class HomeOwnerAssociationView(
     @action(detail=True, methods=["get"])
     def cases(self, request, pk=None):
         hoa = self.get_object()
-        cases = Case.objects.filter(homeowner_association=hoa)
+        cases = (
+            Case.objects.filter(homeowner_association=hoa)
+            .select_related(
+                "status",
+                "advisor",
+                "homeowner_association__district",
+                "homeowner_association__neighborhood",
+                "homeowner_association__fase",
+            )
+            .prefetch_related("homeowner_association__tags")
+        )
         serializer = CaseListSerializer(cases, many=True)
         return Response(serializer.data)
 
@@ -394,3 +413,15 @@ class NeighborhoodViewset(
             self.get_case_filtered_queryset().values_list("name", flat=True).distinct()
         )
         return Response(list(names))
+
+
+class FaseViewset(viewsets.GenericViewSet, mixins.ListModelMixin):
+    queryset = Fase.objects.all()
+    serializer_class = FaseSerializer
+    pagination_class = None
+
+
+class TagViewset(viewsets.GenericViewSet, mixins.ListModelMixin):
+    queryset = Tag.objects.all()
+    serializer_class = TagSerializer
+    pagination_class = None

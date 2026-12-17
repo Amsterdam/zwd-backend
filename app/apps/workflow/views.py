@@ -8,7 +8,13 @@ from apps.cases.models import (
     CaseCloseReason,
     CaseStatus,
 )
-from apps.homeownerassociation.models import District, Neighborhood, Wijk
+from apps.homeownerassociation.models import (
+    District,
+    Fase,
+    Neighborhood,
+    Tag,
+    Wijk,
+)
 from utils.pagination import CustomPagination
 from apps.cases.serializers import CaseDocumentWithTaskSerializer
 from apps.workflow.task_completion import (
@@ -86,6 +92,12 @@ class CaseUserTaskFilter(django_filters.FilterSet):
         queryset=CaseCloseReason.objects.all(),
         method="filter_case_close_reason",
     )
+    fase = django_filters.ModelMultipleChoiceFilter(
+        field_name="case__homeowner_association__fase", queryset=Fase.objects.all()
+    )
+    tag = django_filters.ModelMultipleChoiceFilter(
+        field_name="case__homeowner_association__tags", queryset=Tag.objects.all()
+    )
 
     def filter_district(self, queryset, _, value):
         if value:
@@ -161,7 +173,8 @@ class CaseUserTaskViewSet(
     serializer_class = CaseUserTaskListSerializer
     queryset = (
         CaseUserTask.objects.filter(completed=False)
-        .select_related("case__homeowner_association")
+        .select_related("case__homeowner_association__fase")
+        .prefetch_related("case__homeowner_association__tags")
         .annotate(homeowner_association_name=F("case__homeowner_association__name"))
     )
     pagination_class = CustomPagination

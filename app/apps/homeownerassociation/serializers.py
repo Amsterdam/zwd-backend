@@ -1,10 +1,12 @@
 from apps.homeownerassociation.models import (
     Contact,
     District,
+    Fase,
     HomeownerAssociationCommunicationNote,
     HomeownerAssociation,
     Neighborhood,
     Owner,
+    Tag,
     Wijk,
 )
 from rest_framework import serializers
@@ -33,6 +35,18 @@ class WijkSerializer(serializers.ModelSerializer):
         depth = 1
 
 
+class FaseSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Fase
+        fields = ["id", "name", "position"]
+
+
+class TagSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Tag
+        fields = ["id", "name"]
+
+
 class OwnerSerializer(serializers.ModelSerializer):
     class Meta:
         model = Owner
@@ -55,6 +69,8 @@ class HomeownerAssociationSerializer(serializers.ModelSerializer):
     letter_count = serializers.ReadOnlyField()
     activationteam_cases_count = serializers.ReadOnlyField()
     advice_cases_count = serializers.ReadOnlyField()
+    fase = FaseSerializer(read_only=True)
+    tags = TagSerializer(many=True, read_only=True)
 
     def get_district(self, obj):
         if not obj.district:
@@ -80,6 +96,7 @@ class HomeownerAssociationSerializer(serializers.ModelSerializer):
             "contacts",
             "course_participant_count",
             "district",
+            "fase",
             "id",
             "is_priority_neighborhood",
             "is_small",
@@ -90,6 +107,7 @@ class HomeownerAssociationSerializer(serializers.ModelSerializer):
             "neighborhood",
             "number_of_apartments",
             "owners",
+            "tags",
             "wijk",
             "zip_code",
             "letter_count",
@@ -111,6 +129,8 @@ class HomeownerAssociationWithoutContactsSerializer(HomeownerAssociationSerializ
 class CaseHomeownerAssociationSerializer(serializers.ModelSerializer):
     district = serializers.CharField(source="district.name", read_only=True)
     neighborhood = serializers.CharField(source="neighborhood.name", read_only=True)
+    fase = FaseSerializer(read_only=True)
+    tags = TagSerializer(many=True, read_only=True)
 
     class Meta:
         model = HomeownerAssociation
@@ -120,6 +140,8 @@ class CaseHomeownerAssociationSerializer(serializers.ModelSerializer):
             "district",
             "neighborhood",
             "number_of_apartments",
+            "fase",
+            "tags",
         ]
 
 
@@ -168,7 +190,7 @@ class HomeownerAssociationSearchSerializer(serializers.Serializer):
 class HomeownerAssociationUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = HomeownerAssociation
-        fields = ["annotation"]
+        fields = ["annotation", "fase", "tags"]
 
 
 class ApartmentSerializer(serializers.Serializer):

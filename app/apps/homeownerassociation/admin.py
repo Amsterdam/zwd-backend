@@ -3,7 +3,9 @@ from django.contrib import admin
 from apps.homeownerassociation.models import (
     HomeownerAssociation,
     Contact,
+    Fase,
     HomeownerAssociationCommunicationNote,
+    Tag,
     Neighborhood,
     Owner,
     District,
@@ -43,12 +45,27 @@ class HomeownerAssociationAdmin(admin.ModelAdmin):
         "build_year",
         "number_of_apartments",
         "kvk_nummer",
+        "fase",
         "created",
         "updated",
     )
     search_fields = ("id", "name")
+    list_filter = ("fase", "tags")
+    filter_horizontal = ("tags",)
     inlines = [ContactInline]
     actions = [update_hoa, update_kvk_number]
+
+
+@admin.register(Fase)
+class FaseAdmin(admin.ModelAdmin):
+    list_display = ("id", "name", "position")
+    list_editable = ("name", "position")
+
+
+@admin.register(Tag)
+class TagAdmin(admin.ModelAdmin):
+    list_display = ("id", "name")
+    search_fields = ("name",)
 
 
 @admin.register(Contact)
