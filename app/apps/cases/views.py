@@ -1,7 +1,14 @@
 import mimetypes
 from apps.homeownerassociation.utils import hoa_with_counts
 from apps.advisor.serializers import UpdateCaseAdvisorSerializer
-from apps.homeownerassociation.models import Contact, District, Neighborhood, Wijk
+from apps.homeownerassociation.models import (
+    Contact,
+    District,
+    Fase,
+    Neighborhood,
+    Tag,
+    Wijk,
+)
 from apps.events.serializers import CaseEventSerializer
 from apps.events.mixins import CaseEventsMixin
 from apps.advisor.mixins import CaseAdvisorMixin
@@ -87,6 +94,12 @@ class CaseFilter(django_filters.FilterSet):
     advisor = django_filters.ModelMultipleChoiceFilter(
         queryset=Advisor.objects.all(),
         method="filter_advisor",
+    )
+    fase = django_filters.ModelMultipleChoiceFilter(
+        field_name="homeowner_association__fase", queryset=Fase.objects.all()
+    )
+    tag = django_filters.ModelMultipleChoiceFilter(
+        field_name="homeowner_association__tags", queryset=Tag.objects.all()
     )
     search = django_filters.CharFilter(method="filter_search", label="Search")
     request_date_range = django_filters.DateFromToRangeFilter(field_name="request_date")

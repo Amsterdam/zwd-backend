@@ -1,12 +1,16 @@
 from apps.homeownerassociation.models import (
     Contact,
     District,
+    Fase,
     HomeownerAssociationCommunicationNote,
     HomeownerAssociation,
     Neighborhood,
     Owner,
+    Tag,
     Wijk,
 )
+from django.contrib.auth import get_user_model
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 from apps.homeownerassociation.utils import validate_csv_file
 
@@ -33,6 +37,18 @@ class WijkSerializer(serializers.ModelSerializer):
         depth = 1
 
 
+class FaseSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Fase
+        fields = ["id", "name", "position", "color"]
+
+
+class TagSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Tag
+        fields = ["id", "name"]
+
+
 class OwnerSerializer(serializers.ModelSerializer):
     class Meta:
         model = Owner
@@ -55,6 +71,9 @@ class HomeownerAssociationSerializer(serializers.ModelSerializer):
     letter_count = serializers.ReadOnlyField()
     activationteam_cases_count = serializers.ReadOnlyField()
     advice_cases_count = serializers.ReadOnlyField()
+    fase = FaseSerializer(read_only=True)
+    fase_changed_at = serializers.DateTimeField(read_only=True, allow_null=True)
+    tags = TagSerializer(many=True, read_only=True)
 
     def get_district(self, obj):
         if not obj.district:
@@ -80,6 +99,8 @@ class HomeownerAssociationSerializer(serializers.ModelSerializer):
             "contacts",
             "course_participant_count",
             "district",
+            "fase",
+            "fase_changed_at",
             "id",
             "is_priority_neighborhood",
             "is_small",
@@ -90,6 +111,7 @@ class HomeownerAssociationSerializer(serializers.ModelSerializer):
             "neighborhood",
             "number_of_apartments",
             "owners",
+            "tags",
             "wijk",
             "zip_code",
             "letter_count",
@@ -97,6 +119,31 @@ class HomeownerAssociationSerializer(serializers.ModelSerializer):
             "activationteam_cases_count",
         ]
         depth = 1
+
+
+class FaseChangedBySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = get_user_model()
+        fields = ["first_name", "last_name", "email"]
+
+
+class HomeownerAssociationDetailSerializer(HomeownerAssociationSerializer):
+    """
+    For a single HOA only: who changed the fase is personal data, so it is left
+    out of the lists and the cases.
+    """
+
+    fase_changed_by = serializers.SerializerMethodField()
+
+    @extend_schema_field(FaseChangedBySerializer(allow_null=True))
+    def get_fase_changed_by(self, obj):
+        change = obj.fase_changes.select_related("changed_by").first()
+        if not change or not change.changed_by:
+            return None
+        return FaseChangedBySerializer(change.changed_by).data
+
+    class Meta(HomeownerAssociationSerializer.Meta):
+        fields = HomeownerAssociationSerializer.Meta.fields + ["fase_changed_by"]
 
 
 class HomeownerAssociationWithoutContactsSerializer(HomeownerAssociationSerializer):
@@ -111,6 +158,8 @@ class HomeownerAssociationWithoutContactsSerializer(HomeownerAssociationSerializ
 class CaseHomeownerAssociationSerializer(serializers.ModelSerializer):
     district = serializers.CharField(source="district.name", read_only=True)
     neighborhood = serializers.CharField(source="neighborhood.name", read_only=True)
+    fase = FaseSerializer(read_only=True)
+    tags = TagSerializer(many=True, read_only=True)
 
     class Meta:
         model = HomeownerAssociation
@@ -120,6 +169,8 @@ class CaseHomeownerAssociationSerializer(serializers.ModelSerializer):
             "district",
             "neighborhood",
             "number_of_apartments",
+            "fase",
+            "tags",
         ]
 
 
@@ -168,7 +219,7 @@ class HomeownerAssociationSearchSerializer(serializers.Serializer):
 class HomeownerAssociationUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = HomeownerAssociation
-        fields = ["annotation"]
+        fields = ["annotation", "fase", "tags"]
 
 
 class ApartmentSerializer(serializers.Serializer):

@@ -1,8 +1,10 @@
 from django.shortcuts import redirect
 from apps.homeownerassociation.views import (
     DistrictViewset,
+    FaseViewset,
     HomeOwnerAssociationView,
     NeighborhoodViewset,
+    TagViewset,
     WijkViewset,
 )
 from apps.address.views import AddressViewSet
@@ -35,6 +37,8 @@ router.register(
 router.register(r"districts", DistrictViewset, basename="district")
 router.register(r"wijken", WijkViewset, basename="wijk")
 router.register(r"neighborhoods", NeighborhoodViewset, basename="neighborhoods")
+router.register(r"fases", FaseViewset, basename="fases")
+router.register(r"tags", TagViewset, basename="tags")
 router.register(r"case-statuses", CaseStatusViewset, basename="case-status")
 router.register(r"case-close", CaseCloseViewSet, basename="case-close")
 router.register(r"advisors", AdvisorViewset, basename="advisors")

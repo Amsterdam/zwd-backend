@@ -1,0 +1,23 @@
+meta {
+  name: Fases ophalen
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/fases/
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("status 200", () => expect(res.status).to.equal(200));
+
+  test("gesorteerd op position", () => {
+    const positions = res.body.map((f) => f.position);
+    expect(positions).to.eql([...positions].sort((a, b) => a - b));
+  });
+  test("velden id, name, position", () => {
+    expect(res.body[0]).to.include.keys("id", "name", "position");
+  });
+}

@@ -1,0 +1,30 @@
+meta {
+  name: VvE fase en tags zetten
+  type: http
+  seq: 3
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/homeowner-association/{{hoaId}}/
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "fase": {{faseId}},
+    "tags": [{{tagId}}, {{tagId2}}]
+  }
+}
+
+tests {
+  test("status 200", () => expect(res.status).to.equal(200));
+
+  test("fase en tags opgeslagen", () => {
+    expect(res.body.fase).to.equal(Number(bru.getEnvVar("faseId")));
+    expect(res.body.tags).to.have.members([
+      Number(bru.getEnvVar("tagId")),
+      Number(bru.getEnvVar("tagId2")),
+    ]);
+  });
+}

@@ -3,7 +3,10 @@ from django.contrib import admin
 from apps.homeownerassociation.models import (
     HomeownerAssociation,
     Contact,
+    Fase,
     HomeownerAssociationCommunicationNote,
+    HomeownerAssociationFaseChange,
+    Tag,
     Neighborhood,
     Owner,
     District,
@@ -35,6 +38,25 @@ class ContactInline(admin.TabularInline):
     autocomplete_fields = ["homeowner_association"]
 
 
+class FaseChangeInline(admin.TabularInline):
+    model = HomeownerAssociationFaseChange
+    extra = 0
+    fields = ("created", "fase", "changed_by")
+    readonly_fields = fields
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related("fase", "changed_by")
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
 @admin.register(HomeownerAssociation)
 class HomeownerAssociationAdmin(admin.ModelAdmin):
     list_display = (
@@ -43,12 +65,31 @@ class HomeownerAssociationAdmin(admin.ModelAdmin):
         "build_year",
         "number_of_apartments",
         "kvk_nummer",
+        "fase",
         "created",
         "updated",
     )
     search_fields = ("id", "name")
-    inlines = [ContactInline]
+    list_filter = ("fase", "tags")
+    filter_horizontal = ("tags",)
+    inlines = [ContactInline, FaseChangeInline]
     actions = [update_hoa, update_kvk_number]
+
+    def save_model(self, request, obj, form, change):
+        obj.fase_change_user = request.user
+        super().save_model(request, obj, form, change)
+
+
+@admin.register(Fase)
+class FaseAdmin(admin.ModelAdmin):
+    list_display = ("id", "name", "position", "color")
+    list_editable = ("name", "position", "color")
+
+
+@admin.register(Tag)
+class TagAdmin(admin.ModelAdmin):
+    list_display = ("id", "name")
+    search_fields = ("name",)
 
 
 @admin.register(Contact)

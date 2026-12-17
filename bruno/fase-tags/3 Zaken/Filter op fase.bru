@@ -1,0 +1,27 @@
+meta {
+  name: Filter op fase
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/cases/?fase={{faseId}}
+  body: none
+  auth: inherit
+}
+
+params:query {
+  fase: {{faseId}}
+}
+
+tests {
+  test("status 200", () => expect(res.status).to.equal(200));
+
+  const ids = (list) => list.map((x) => x.id);
+  const faseIds = [Number(bru.getEnvVar("faseId")), Number(bru.getEnvVar("faseId2"))];
+  const tagIds = [Number(bru.getEnvVar("tagId")), Number(bru.getEnvVar("tagId2"))];
+
+  test("VvE van elke zaak heeft deze fase", () => {
+    res.body.results.forEach((c) => expect(c.homeowner_association.fase.id).to.equal(faseIds[0]));
+  });
+}

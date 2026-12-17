@@ -1,0 +1,19 @@
+meta {
+  name: Onbekende fase geeft 400
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/api/v1/homeowner-association/?fase=999999
+  body: none
+  auth: inherit
+}
+
+params:query {
+  fase: 999999
+}
+
+tests {
+  test("status 400", () => expect(res.status).to.equal(400));
+}

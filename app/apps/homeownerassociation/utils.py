@@ -2,7 +2,7 @@ import os
 import tempfile
 import magic
 from rest_framework import serializers
-from django.db.models import Count, Q, F, OuterRef, Exists
+from django.db.models import Count, Q, F, OuterRef, Exists, Subquery
 
 CSV_MIME_TYPES = ["text/csv", "text/plain", "application/csv"]
 
@@ -136,7 +136,12 @@ def process_csv_import(file, importer):
 
 
 def hoa_with_counts():
-    from .models import HomeownerAssociation, Owner, Neighborhood
+    from .models import (
+        HomeownerAssociation,
+        HomeownerAssociationFaseChange,
+        Neighborhood,
+        Owner,
+    )
     from apps.cases.models import ApplicationType
 
     major_owner_qs = (
@@ -153,6 +158,10 @@ def hoa_with_counts():
     is_priority_neighborhood_qs = Neighborhood.objects.filter(
         name=OuterRef("neighborhood__name"), priority_neighborhood=True
     )
+
+    last_fase_change_qs = HomeownerAssociationFaseChange.objects.filter(
+        homeowner_association=OuterRef("pk")
+    ).order_by("-created", "-id")
 
     return (
         HomeownerAssociation.objects.annotate(
@@ -182,7 +191,8 @@ def hoa_with_counts():
             ),
             has_major_shareholder=Exists(major_owner_qs),
             is_priority_neighborhood=Exists(is_priority_neighborhood_qs),
+            fase_changed_at=Subquery(last_fase_change_qs.values("created")[:1]),
         )
-        .select_related("district", "neighborhood", "wijk")
-        .prefetch_related("owners")
+        .select_related("district", "neighborhood", "wijk", "fase")
+        .prefetch_related("owners", "tags")
     )

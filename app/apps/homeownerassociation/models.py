@@ -52,6 +52,43 @@ class Wijk(models.Model):
         ordering = ["name"]
 
 
+class Fase(models.Model):
+    class Color(models.TextChoices):
+        # The badge colors of the Amsterdam Design System. Green is its default.
+        AZURE = "azure", "Blauw"
+        GREEN = "green", "Donkergroen"
+        LIME = "lime", "Lichtgroen"
+        MAGENTA = "magenta", "Magenta"
+        ORANGE = "orange", "Oranje"
+        PURPLE = "purple", "Paars"
+        RED = "red", "Rood"
+        YELLOW = "yellow", "Geel"
+
+    name = models.CharField(max_length=255, unique=True)
+    position = models.PositiveIntegerField(default=0)
+    color = models.CharField(max_length=20, choices=Color.choices, default=Color.GREEN)
+
+    def __str__(self):
+        return self.name
+
+    class Meta:
+        verbose_name = "Fase"
+        verbose_name_plural = "Fases"
+        ordering = ["position"]
+
+
+class Tag(models.Model):
+    name = models.CharField(max_length=255, unique=True)
+
+    def __str__(self):
+        return self.name
+
+    class Meta:
+        verbose_name = "Tag"
+        verbose_name_plural = "Tags"
+        ordering = ["name"]
+
+
 class HomeownerAssociation(models.Model):
     name = models.CharField(max_length=255, unique=True)
     build_year = models.IntegerField()
@@ -84,6 +121,42 @@ class HomeownerAssociation(models.Model):
     )
     kvk_nummer = models.CharField(max_length=255, null=True, blank=True)
     annotation = models.TextField(null=True, blank=True)
+    fase = models.ForeignKey(
+        Fase,
+        related_name="homeowner_associations",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+    )
+    tags = models.ManyToManyField(
+        Tag, related_name="homeowner_associations", blank=True
+    )
+
+    # Not a field: set this before save() to record who changed the fase.
+    fase_change_user = None
+
+    def save(self, *args, **kwargs):
+        """
+        Records a change of the fase, whether it comes from the API or the admin.
+        """
+        update_fields = kwargs.get("update_fields")
+        if update_fields is not None and not {"fase", "fase_id"} & set(update_fields):
+            return super().save(*args, **kwargs)
+
+        with transaction.atomic():
+            previous_fase_id = (
+                HomeownerAssociation.objects.select_for_update()
+                .filter(pk=self.pk)
+                .values_list("fase_id", flat=True)
+                .first()
+            )
+            super().save(*args, **kwargs)
+            if self.fase_id != previous_fase_id:
+                HomeownerAssociationFaseChange.objects.create(
+                    homeowner_association=self,
+                    fase_id=self.fase_id,
+                    changed_by=self.fase_change_user,
+                )
 
     @property
     def is_small(self):
@@ -206,6 +279,39 @@ class HomeownerAssociation(models.Model):
             if not created:
                 owner.number_of_apartments = count
                 owner.save()
+
+
+class HomeownerAssociationFaseChange(models.Model):
+    homeowner_association = models.ForeignKey(
+        HomeownerAssociation,
+        related_name="fase_changes",
+        on_delete=models.CASCADE,
+    )
+    # Empty when the fase was removed
+    fase = models.ForeignKey(
+        Fase,
+        related_name="changes",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+    )
+    # Empty when the change was not made by a user (e.g. a script)
+    changed_by = models.ForeignKey(
+        to=settings.AUTH_USER_MODEL,
+        related_name="homeownerassociation_fase_changes",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+    )
+    created = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.homeowner_association_id}: {self.fase or 'Geen fase'}"
+
+    class Meta:
+        verbose_name = "Fasewijziging"
+        verbose_name_plural = "Fasewijzigingen"
+        ordering = ["-created", "-id"]
 
 
 class Contact(models.Model):

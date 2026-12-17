@@ -1,0 +1,6 @@
+{
+  "version": "1",
+  "name": "ZWD - Fase en tags",
+  "type": "collection",
+  "ignore": ["node_modules", ".git"]
+}
