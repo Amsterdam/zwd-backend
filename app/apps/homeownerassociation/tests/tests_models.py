@@ -23,6 +23,47 @@ class HomeownerAssociationModelTest(TestCase):
         self.assertFalse(form.fields["ligt_in_beschermd_gebied"].required)
         self.assertFalse(form.fields["beschermd_stadsdorpsgezicht"].required)
 
+    @patch("apps.homeownerassociation.models.KvkClient")
+    def test_update_kvk_nummer_only_fills_in_an_empty_number(self, MockKvkClient):
+        search = MockKvkClient.return_value.search_kvk_by_hoa_name
+        for current, found, expected, is_filled_in in [
+            (None, "87654321", "87654321", True),
+            ("", "87654321", "87654321", True),
+            ("12345678", "87654321", "12345678", False),
+            (None, None, None, False),
+        ]:
+            with self.subTest(current=current, found=found):
+                search.return_value = found
+                hoa = baker.make(HomeownerAssociation, kvk_nummer=current)
+
+                self.assertEqual(hoa.update_kvk_nummer(hoa.name), is_filled_in)
+                hoa.refresh_from_db()
+                self.assertEqual(hoa.kvk_nummer, expected)
+
+    @patch("apps.homeownerassociation.models.KvkClient")
+    @patch("apps.homeownerassociation.models.DsoClient")
+    def test_update_hoa_admin_only_fills_in_an_empty_kvk_nummer(
+        self, MockDsoClient, MockKvkClient
+    ):
+        MockDsoClient.return_value.get_hoa_by_name.return_value = [
+            {"pndOorspronkelijkBouwjaar": 2010, "votIdentificatie": "123"},
+        ]
+        for current, found, expected in [
+            (None, "87654321", "87654321"),
+            ("12345678", "87654321", "12345678"),
+            ("12345678", None, "12345678"),
+        ]:
+            with self.subTest(current=current, found=found):
+                search = MockKvkClient.return_value.search_kvk_by_hoa_name
+                search.return_value = found
+                hoa = baker.make(HomeownerAssociation, kvk_nummer=current)
+
+                hoa.update_hoa_admin(hoa.name)
+                hoa.refresh_from_db()
+                self.assertEqual(hoa.kvk_nummer, expected)
+                # The rest is updated.
+                self.assertEqual(hoa.build_year, 2010)
+
     @patch("apps.homeownerassociation.models.DsoClient")
     def test_get_or_create_hoa_by_bag_id_new_hoa(self, MockDsoClient):
         # Mock the DsoClient and its methods

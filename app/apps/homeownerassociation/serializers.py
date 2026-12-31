@@ -1,3 +1,5 @@
+import re
+
 from apps.homeownerassociation.models import (
     Contact,
     District,
@@ -219,7 +221,15 @@ class HomeownerAssociationSearchSerializer(serializers.Serializer):
 class HomeownerAssociationUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = HomeownerAssociation
-        fields = ["annotation", "fase", "tags"]
+        fields = ["annotation", "fase", "kvk_nummer", "tags"]
+
+    def validate_kvk_nummer(self, value):
+        # Not a validator on the model: numbers from the KVK API are not checked.
+        if not value:
+            return None
+        if not re.fullmatch(r"[0-9]{8}", value):
+            raise serializers.ValidationError("Een KVK-nummer bestaat uit 8 cijfers.")
+        return value
 
 
 class ApartmentSerializer(serializers.Serializer):

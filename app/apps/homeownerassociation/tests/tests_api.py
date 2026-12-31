@@ -506,6 +506,49 @@ class HomeownerAssociationTest(APITestCase):
         hoa.refresh_from_db()
         self.assertEqual(hoa.annotation, "Original annotation")
 
+    def _patch_kvk_nummer(self, value, original="12345678"):
+        hoa = baker.make(HomeownerAssociation, kvk_nummer=original, annotation="A")
+        url = reverse("homeownerassociation-detail", args=[hoa.id])
+        response = self.client.patch(url, {"kvk_nummer": value}, format="json")
+        hoa.refresh_from_db()
+        return response, hoa
+
+    def test_patch_hoa_kvk_nummer_success(self):
+        """Test that PATCH updates only the KVK number, with its leading zero."""
+        response, hoa = self._patch_kvk_nummer("01234567")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["kvk_nummer"], "01234567")
+        self.assertEqual(hoa.kvk_nummer, "01234567")
+        self.assertEqual(hoa.annotation, "A")
+
+    def test_patch_hoa_kvk_nummer_can_be_emptied(self):
+        for value in ["", None]:
+            with self.subTest(value=value):
+                response, hoa = self._patch_kvk_nummer(value)
+
+                self.assertEqual(response.status_code, 200)
+                self.assertIsNone(hoa.kvk_nummer)
+
+    def test_patch_hoa_kvk_nummer_must_have_8_digits(self):
+        for value in ["1234567", "123456789", "1234567a", "1234 5678", "١٢٣٤٥٦٧٨"]:
+            with self.subTest(value=value):
+                response, hoa = self._patch_kvk_nummer(value)
+
+                self.assertEqual(response.status_code, 400)
+                self.assertIn("kvk_nummer", response.data)
+                self.assertEqual(hoa.kvk_nummer, "12345678")
+
+    def test_patch_other_field_keeps_a_kvk_nummer_of_another_form(self):
+        """A number that is already there is only checked when it is changed."""
+        hoa = baker.make(HomeownerAssociation, kvk_nummer="123")
+        url = reverse("homeownerassociation-detail", args=[hoa.id])
+        response = self.client.patch(url, {"annotation": "B"}, format="json")
+
+        self.assertEqual(response.status_code, 200)
+        hoa.refresh_from_db()
+        self.assertEqual(hoa.kvk_nummer, "123")
+
     def test_retrieve_communication_notes_success(self):
         """Test retrieving communication notes for a homeowner association."""
         hoa = baker.make(HomeownerAssociation)

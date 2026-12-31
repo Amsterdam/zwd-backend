@@ -206,15 +206,26 @@ class HomeownerAssociation(models.Model):
         self.district = data["district"]
         self.neighborhood = data["neighborhood"]
         self.wijk = data["wijk"]
-        self.kvk_nummer = data["kvk_nummer"]
+        # An existing number may have been corrected by a user.
+        if not self.kvk_nummer:
+            self.kvk_nummer = data["kvk_nummer"]
 
         self.save()
         self._create_ownerships(data["response"], self)
 
     def update_kvk_nummer(self, hoa_name):
+        """
+        Looks up the KVK number, only when there is none: an existing number may
+        have been corrected by a user. Returns whether a number was filled in.
+        """
+        if self.kvk_nummer:
+            return False
         kvk_nummer = self._get_kvk_nummer(hoa_name)
+        if not kvk_nummer:
+            return False
         self.kvk_nummer = kvk_nummer
         self.save()
+        return True
 
     def _get_hoa_data(self, hoa_name):
         client = DsoClient()
