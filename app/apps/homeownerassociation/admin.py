@@ -21,12 +21,13 @@ def update_hoa(modeladmin, request, queryset):
         hoa.update_hoa_admin(hoa.name)
 
 
-@admin.action(description="Update kvk-nummer")
+@admin.action(description="Update kvk-nummer (only when empty)")
 def update_kvk_number(modeladmin, request, queryset):
-    for hoa in queryset:
-        hoa.update_kvk_nummer(hoa.name)
+    results = [hoa.update_kvk_nummer(hoa.name) for hoa in queryset]
     modeladmin.message_user(
-        request, f"{queryset.count()} kvk-nummers successfully updated."
+        request,
+        f"{sum(results)} of {len(results)} kvk-nummers filled in. "
+        "Existing numbers are not changed.",
     )
 
 
